@@ -221,6 +221,10 @@
   <div id="result-screen" class="hidden center">
     <h2>Fertig! 🎉</h2>
     <p id="result-summary"></p>
+    <p style="font-size:0.9rem; color:#4b5563;">
+      Du kannst dieses Fenster jetzt schließen<br>
+      und zu LearningView zurückkehren.
+    </p>
     <button class="primary-btn" id="restart-btn">Nochmal mit Reihen-Auswahl</button>
   </div>
 </div>
@@ -477,6 +481,15 @@
       `Davon waren <strong>${correctFirstTry}</strong> schon beim ersten Versuch richtig ` +
       `(<strong>${quote}%</strong>).<br>` +
       `Du hattest insgesamt <strong>${wrongAttemptsTotal}</strong> falsche Versuche.`;
+
+    // ---> LearningView Auto-Haken
+    try {
+      if (window.parent && window.parent !== window) {
+        window.parent.postMessage('AppSolved', '*');
+      }
+    } catch (e) {
+      console.warn('postMessage AppSolved nicht möglich:', e);
+    }
   }
 
   function randomInt(min, max) {
@@ -486,20 +499,7 @@
   function randomChoice(arr) {
     return arr[Math.floor(Math.random() * arr.length)];
   }
-// *** WICHTIG für LearningView: Aufgabe als erledigt melden ***
-    try {
-      if (window.parent && window.parent !== window) {
-        window.parent.postMessage('AppSolved', '*');
-      }
-    } catch (e) {
-      // falls außerhalb von LV geöffnet, einfach ignorieren
-      console.warn('postMessage AppSolved nicht möglich:', e);
-    }
-  }
 
-  function randomInt(min, max) {
-    return Math.floor(Math.random() * (max - min + 1)) + min;
-  }
   // Initial: Info ohne Auswahl
   updateSelectedInfo();
 </script>
