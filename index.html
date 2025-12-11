@@ -241,6 +241,10 @@
   let correctFirstTry = 0;
   let wrongAttemptsTotal = 0;
 
+  // NEU: letzte Aufgabe, um Wiederholungen zu vermeiden
+  let lastRow = null;
+  let lastTaskKey = null; // "row-b-variant"
+
   const startScreen = document.getElementById('start-screen');
   const quizScreen = document.getElementById('quiz-screen');
   const resultScreen = document.getElementById('result-screen');
@@ -352,6 +356,8 @@
     attemptsCurrent = 0;
     correctFirstTry = 0;
     wrongAttemptsTotal = 0;
+    lastRow = null;
+    lastTaskKey = null;
 
     statCorrect.textContent = '0';
     statTotal.textContent = TOTAL_QUESTIONS.toString();
@@ -384,31 +390,63 @@
   }
 
   function generateQuestion() {
-    const row = randomChoice(selectedRows);            // z. B. 7er Reihe
-    const b = randomInt(MIN_FACTOR, MAX_FACTOR);       // Faktor 1–10
-    const product = row * b;
+    const rowsCount = selectedRows.length;
+    let row, b, product, variant, display, answer, label, taskKey;
 
-    // Varianten:
-    // 0: x · b = product  (Faktor der gewählten Reihe suchen)
-    // 1: row · x = product
-    // 2: row · b = ?      (Produkt suchen)
-    const variant = randomInt(0, 2);
+    // So lange würfeln, bis alle Bedingungen erfüllt sind:
+    // - bei 1–2 Reihen: Antwort darf keine der ausgewählten Reihen sein
+    // - ab 3 Reihen: Reihe soll sich zum letzten Mal ändern
+    // - niemals identische Rechnung direkt hintereinander
+    while (true) {
+      row = randomChoice(selectedRows);
+      if (rowsCount >= 3 && lastRow !== null && row === lastRow) {
+        // bei 3+ Reihen: nicht zweimal hintereinander dieselbe Reihe
+        continue;
+      }
 
-    let display, answer, label;
+      b = randomInt(MIN_FACTOR, MAX_FACTOR);
+      product = row * b;
 
-    if (variant === 0) {
-      display = `x · ${b} = ${product}`;
-      answer = row;
-      label = `${row}er-Reihe – Faktor suchen`;
-    } else if (variant === 1) {
-      display = `${row} · x = ${product}`;
-      answer = b;
-      label = `${row}er-Reihe – Faktor suchen`;
-    } else {
-      display = `${row} · ${b} = ?`;
-      answer = product;
-      label = `${row}er-Reihe – Produkt suchen`;
+      // Varianten:
+      // 0: x · b = product  (Faktor der gewählten Reihe suchen)
+      // 1: row · x = product
+      // 2: row · b = ?      (Produkt suchen)
+      variant = randomInt(0, 2);
+
+      if (variant === 0) {
+        display = `x · ${b} = ${product}`;
+        answer = row;
+        label = `${row}er-Reihe – Faktor suchen`;
+      } else if (variant === 1) {
+        display = `${row} · x = ${product}`;
+        answer = b;
+        label = `${row}er-Reihe – Faktor suchen`;
+      } else {
+        display = `${row} · ${b} = ?`;
+        answer = product;
+        label = `${row}er-Reihe – Produkt suchen`;
+      }
+
+      taskKey = `${row}-${b}-${variant}`;
+
+      // identische Rechnung direkt hintereinander vermeiden
+      if (taskKey === lastTaskKey) {
+        continue;
+      }
+
+      // BEWUSSTE REIHEN-REGEL:
+      // bei 1 oder 2 Reihen: Antwort darf KEINE der ausgewählten Reihen sein
+      // -> keine Aufgaben wie x*7=21 in der 3er-Reihe, wenn 7 (oder 3) geübt wird
+      if (rowsCount <= 2 && selectedRows.includes(answer)) {
+        continue;
+      }
+
+      // wenn wir hier ankommen, ist die Aufgabe okay
+      break;
     }
+
+    lastRow = row;
+    lastTaskKey = taskKey;
 
     return {
       row,
