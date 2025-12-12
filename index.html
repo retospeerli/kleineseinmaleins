@@ -210,7 +210,7 @@
     <button class="primary-btn" id="submit-btn">OK</button>
     <div class="feedback" id="feedback"></div>
     <div class="stats">
-      Bisher richtig: <span id="stat-correct">0</span> / <span id="stat-total">50</span><br>
+      Bisher richtig: <span id="stat-correct">0</span> / <span id="stat-total">30</span><br>
       Davon beim ersten Versuch richtig: <span id="stat-firsttry">0</span><br>
       Falsche Versuche insgesamt: <span id="stat-wrong">0</span><br>
       Geübte Reihen: <span id="stat-rows"></span>
@@ -230,7 +230,7 @@
 </div>
 
 <script>
-  const TOTAL_QUESTIONS = 50;
+  const TOTAL_QUESTIONS = 30;   // ← 30 statt 50
   const MIN_FACTOR = 1;
   const MAX_FACTOR = 10;
 
@@ -241,7 +241,7 @@
   let correctFirstTry = 0;
   let wrongAttemptsTotal = 0;
 
-  // NEU: letzte Aufgabe, um Wiederholungen zu vermeiden
+  // letzte Aufgabe, um Wiederholungen zu vermeiden
   let lastRow = null;
   let lastTaskKey = null; // "row-b-variant"
 
@@ -281,7 +281,6 @@
     reihenGrid.appendChild(btn);
   }
 
-  // Info aktualisieren & Start-Button aktivieren/deaktivieren
   function updateSelectedInfo() {
     if (selectedRows.length === 0) {
       selectedInfo.textContent = 'Keine Reihe ausgewählt.';
@@ -302,7 +301,6 @@
       selectedRows.splice(idx, 1);
     }
 
-    // Buttons optisch aktualisieren
     buttons.forEach(btn => {
       const val = Number(btn.dataset.value);
       if (selectedRows.includes(val)) {
@@ -336,13 +334,11 @@
   startBtn.addEventListener('click', startTraining);
   submitBtn.addEventListener('click', checkAnswer);
   restartBtn.addEventListener('click', () => {
-    // Zurück zur Reihen-Auswahl
     quizScreen.classList.add('hidden');
     resultScreen.classList.add('hidden');
     startScreen.classList.remove('hidden');
   });
 
-  // Enter im Eingabefeld = OK
   answerInput.addEventListener('keydown', function (e) {
     if (e.key === 'Enter') {
       checkAnswer();
@@ -374,7 +370,6 @@
     newQuestion();
   }
 
-  // Neue Aufgabe erzeugen: eine ausgewählte Reihe * 1–10 in verschiedenen Varianten
   function newQuestion() {
     attemptsCurrent = 0;
     feedback.textContent = '';
@@ -393,14 +388,11 @@
     const rowsCount = selectedRows.length;
     let row, b, product, variant, display, answer, label, taskKey;
 
-    // So lange würfeln, bis alle Bedingungen erfüllt sind:
-    // - bei 1–2 Reihen: Antwort darf keine der ausgewählten Reihen sein
-    // - ab 3 Reihen: Reihe soll sich zum letzten Mal ändern
-    // - niemals identische Rechnung direkt hintereinander
     while (true) {
       row = randomChoice(selectedRows);
+
+      // ab 3 Reihen: nicht zweimal direkt hintereinander dieselbe Reihe
       if (rowsCount >= 3 && lastRow !== null && row === lastRow) {
-        // bei 3+ Reihen: nicht zweimal hintereinander dieselbe Reihe
         continue;
       }
 
@@ -408,9 +400,9 @@
       product = row * b;
 
       // Varianten:
-      // 0: x · b = product  (Faktor der gewählten Reihe suchen)
+      // 0: x · b = product
       // 1: row · x = product
-      // 2: row · b = ?      (Produkt suchen)
+      // 2: row · b = ?
       variant = randomInt(0, 2);
 
       if (variant === 0) {
@@ -434,14 +426,11 @@
         continue;
       }
 
-      // BEWUSSTE REIHEN-REGEL:
       // bei 1 oder 2 Reihen: Antwort darf KEINE der ausgewählten Reihen sein
-      // -> keine Aufgaben wie x*7=21 in der 3er-Reihe, wenn 7 (oder 3) geübt wird
       if (rowsCount <= 2 && selectedRows.includes(answer)) {
         continue;
       }
 
-      // wenn wir hier ankommen, ist die Aufgabe okay
       break;
     }
 
@@ -479,7 +468,6 @@
     attemptsCurrent++;
 
     if (given === currentQuestion.answer) {
-      // Richtig
       if (attemptsCurrent === 1) {
         correctFirstTry++;
       }
@@ -497,7 +485,6 @@
         setTimeout(newQuestion, 500);
       }
     } else {
-      // Falsch
       wrongAttemptsTotal++;
       statWrong.textContent = wrongAttemptsTotal.toString();
       feedback.textContent = 'Leider falsch. Versuch es nochmal!';
@@ -520,7 +507,7 @@
       `(<strong>${quote}%</strong>).<br>` +
       `Du hattest insgesamt <strong>${wrongAttemptsTotal}</strong> falsche Versuche.`;
 
-    // ---> LearningView Auto-Haken
+    // ---> LearningView Auto-Haken: Aufgabe erledigt
     try {
       if (window.parent && window.parent !== window) {
         window.parent.postMessage('AppSolved', '*');
